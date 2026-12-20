@@ -207,18 +207,33 @@ def main():
     h = h.replace('<html lang="en">', '<html lang="ru">')
     h = h.replace('<title>BMad Method Brainstorming Selection</title>',
                   '<title>BMad Method · Выбор техники брейнсторминга</title>')
+    h = h.replace('<meta name="description" content="Brainstorming technique selector: 108 techniques in 13 categories. Compose a session, copy the prompt, paste it into your AI chat.">',
+                  '<meta name="description" content="Выбор техники брейнсторминга: 108 техник в 13 категориях. Соберите сессию, скопируйте промпт и вставьте в чат с AI.">')
+    h = h.replace('<meta property="og:title" content="BMad Method Brainstorming Selection">',
+                  '<meta property="og:title" content="BMad Method · Выбор техники брейнсторминга">')
+    h = h.replace('<meta property="og:description" content="108 brainstorming techniques in 13 categories — pick techniques, copy the prompt, paste it into your chat.">',
+                  '<meta property="og:description" content="108 техник брейнсторминга в 13 категориях — выберите техники, скопируйте промпт и вставьте в чат.">')
+    h = h.replace('aria-label="Random: decrease"', 'aria-label="Случайно: уменьшить"')
+    h = h.replace('aria-label="Random: increase"', 'aria-label="Случайно: увеличить"')
+    h = h.replace('aria-label="Invent: decrease"', 'aria-label="Придумать: уменьшить"')
+    h = h.replace('aria-label="Invent: increase"', 'aria-label="Придумать: увеличить"')
+    h = h.replace('aria-label="AI picks: decrease"', 'aria-label="Выбор AI: уменьшить"')
+    h = h.replace('aria-label="AI picks: increase"', 'aria-label="Выбор AI: увеличить"')
+    h = h.replace('aria-label="Facilitation mode"', 'aria-label="Режим ведения"')
+    h = h.replace('aria-label="Great for"', 'aria-label="Подходит для"')
     h = h.replace('aria-label="Toggle dark mode" title="Toggle dark mode"',
                   'aria-label="Переключить тёмную тему" title="Переключить тёмную тему"')
 
     # header text
     h = h.replace('<h1>BMad Method Brainstorming Selection</h1>',
                   '<h1>BMad Method · Выбор техники брейнсторминга</h1>')
-    h = h.replace('Compose your session, hit <strong>Copy prompt</strong>, and paste it back into the chat to begin. 108 techniques across 13 categories.',
-                  'Соберите сессию, нажмите <strong>«Скопировать промпт»</strong> и вставьте его обратно в чат, чтобы начать. 108 техник в 13 категориях. · <a href="index.html" style="color:var(--accent-ink)">English version</a>')
+    h = re.sub(r'<p class="sub">.*?</p>',
+               '<p class="sub">Соберите сессию, нажмите <strong>«Скопировать промпт»</strong> и вставьте его обратно в чат, чтобы начать. 108 техник в 13 категориях. · <a href="index.html" style="color:var(--accent-ink)">English version</a></p>',
+               h, count=1, flags=re.S)
     h = h.replace('<span class="glabel">Facilitation</span>', '<span class="glabel">Формат</span>')
-    h = h.replace('data-mode="Facilitator">Facilitator</button>', 'data-mode="Facilitator">Фасилитатор</button>')
-    h = h.replace('data-mode="Creative Partner">Creative Partner</button>', 'data-mode="Creative Partner">Креативный партнёр</button>')
-    h = h.replace('data-mode="Ideate for me">Ideate for me</button>', 'data-mode="Ideate for me">Придумай за меня</button>')
+    h = h.replace('data-mode="Facilitator" aria-pressed="true">Facilitator</button>', 'data-mode="Facilitator" aria-pressed="true">Фасилитатор</button>')
+    h = h.replace('data-mode="Creative Partner" aria-pressed="false">Creative Partner</button>', 'data-mode="Creative Partner" aria-pressed="false">Креативный партнёр</button>')
+    h = h.replace('data-mode="Ideate for me" aria-pressed="false">Ideate for me</button>', 'data-mode="Ideate for me" aria-pressed="false">Придумай за меня</button>')
     h = h.replace('<span class="glabel">Techniques</span>', '<span class="glabel">Техники</span>')
     h = h.replace('<span class="pill">Picked <b id="pickN">0</b></span>', '<span class="pill">Выбрано <b id="pickN">0</b></span>')
     h = h.replace('<span class="step">Random ', '<span class="step">Случайно ')
@@ -231,7 +246,7 @@ def main():
 
     # goal buttons
     for g, ru in GOALS.items():
-        h = re.sub(r'(<button type="button" class="goal" data-goal="%s">)[^<]*(</button>)' % g,
+        h = re.sub(r'(<button type="button" class="goal" aria-pressed="false" data-goal="%s">)[^<]*(</button>)' % g,
                    lambda m: m.group(1) + esc(ru) + m.group(2), h)
 
     # chips
@@ -284,6 +299,7 @@ def main():
   var header = document.querySelector('header');
   var sections = all.call(document.querySelectorAll('section'));
   var state = { mode: 'Facilitator', rand: 0, inv: 0, ai: 0 };
+  var MAX_EXTRA = 10;
   var MODE_RU = {
     'Facilitator': 'Фасилитатор',
     'Creative Partner': 'Креативный партнёр',
@@ -315,8 +331,9 @@ def main():
 
   all.call(document.querySelectorAll('.mode')).forEach(function(b){
     b.addEventListener('click', function(){
-      all.call(document.querySelectorAll('.mode')).forEach(function(m){ m.classList.remove('on'); });
+      all.call(document.querySelectorAll('.mode')).forEach(function(m){ m.classList.remove('on'); m.setAttribute('aria-pressed', 'false'); });
       b.classList.add('on');
+      b.setAttribute('aria-pressed', 'true');
       state.mode = b.dataset.mode;
       setHint();
     });
@@ -335,12 +352,19 @@ def main():
       var sec = null;
       for (var i = 0; i < sections.length; i++){ if (sections[i].dataset.cat === chip.dataset.cat){ sec = sections[i]; break; } }
       if (!sec){ return; }
-      var top = sec.getBoundingClientRect().top + window.pageYOffset - header.offsetHeight - 8;
+      var off = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      var top = sec.getBoundingClientRect().top + window.pageYOffset - off - 8;
       window.scrollTo({ top: top, behavior: 'smooth' });
     });
   });
 
-  boxes.forEach(function(b){ b.addEventListener('change', update); });
+  boxes.forEach(function(b){ b.addEventListener('change', function(){
+    // дубликаты классики (верхняя секция + родная категория) держим синхронно
+    if (b.dataset.name){
+      techBoxes.forEach(function(o){ if (o !== b && o.dataset.name === b.dataset.name) { o.checked = b.checked; } });
+    }
+    update();
+  }); });
 
   function checkedTech(){
     var seen = {}, out = [];
@@ -354,11 +378,16 @@ def main():
   function checkedInvent(){ return inventBoxes.filter(function(b){ return b.checked; }); }
 
   function update(){
+    var cards = checkedInvent().length;
+    var pool = randomPool().length;
+    if (state.rand > pool) { state.rand = pool; }
+    if (state.inv > MAX_EXTRA) { state.inv = MAX_EXTRA; }
+    if (state.ai > MAX_EXTRA) { state.ai = MAX_EXTRA; }
     $('pickN').textContent = checkedTech().length;
     $('randN').textContent = state.rand;
-    $('invN').textContent = state.inv;
+    $('invN').textContent = state.inv + cards;
     $('aiN').textContent = state.ai;
-    var total = checkedTech().length + state.rand + state.inv + checkedInvent().length + state.ai;
+    var total = checkedTech().length + state.rand + state.inv + cards + state.ai;
     var t = $('total');
     t.textContent = 'Всего ' + total + ' · оптимум 3–4';
     t.classList.toggle('warn', total > 5);
@@ -372,16 +401,30 @@ def main():
       var inp = lab.querySelector('input');
       if (inp.dataset.invent){ return; }
       var good = (inp.dataset.good || '').split('|');
-      var show = !act.length || act.some(function(g){ return good.indexOf(g) >= 0; });
+      // выбранные карточки остаются видимыми, даже если не подходят под фильтр
+      var show = !act.length || inp.checked || act.some(function(g){ return good.indexOf(g) >= 0; });
       lab.classList.toggle('hidden', !show);
     });
+    update();
   }
-  goalBtns.forEach(function(b){ b.addEventListener('click', function(){ b.classList.toggle('on'); applyFilter(); }); });
+  goalBtns.forEach(function(b){ b.addEventListener('click', function(){
+    b.classList.toggle('on');
+    b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false');
+    applyFilter();
+  }); });
 
   function randomPool(){
     var picked = {};
     checkedTech().forEach(function(b){ picked[b.dataset.name] = 1; });
-    return techBoxes.filter(function(b){ return !b.checked && !b.dataset.lead && !picked[b.dataset.name]; });
+    var act = activeGoals();
+    return techBoxes.filter(function(b){
+      if (b.checked || b.dataset.lead || picked[b.dataset.name]) { return false; }
+      if (act.length){
+        var good = (b.dataset.good || '').split('|');
+        if (!act.some(function(g){ return good.indexOf(g) >= 0; })) { return false; }
+      }
+      return true;
+    });
   }
 
   function sample(arr, n){
@@ -455,8 +498,7 @@ def main():
   setHint();
   setThemeIcon();
   update();
-})();
-'''
+})();'''
     h = h[:js_old_start] + js + h[js_old_end:]
 
     DST.write_text(h, encoding="utf-8")
